@@ -88,24 +88,48 @@
     });
   }
 
-  // --- Prayer (end of Inspirations since 2026-10-16) ------------------------
-  // The Lord's Prayer drifts upward through a short window, slowly, in a seamless loop: the
-  // lines are followed by a second copy (hidden from screen readers) and the track moves by
-  // exactly one copy plus the gap. Never under reduced motion; then the page keeps the plain
-  // full text. Nothing pauses it (the button left on 2026-10-12, the hover pause on 2026-10-29).
-  var prayer = document.querySelector("[data-prayer]");
-  var prayerCalm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (prayer && !prayerCalm) {
-    var prayerWindow = prayer.querySelector("[data-prayer-window]");
-    var prayerLines = prayerWindow.querySelector(".prayer__lines");
-    var prayerTrack = document.createElement("div");
-    prayerTrack.className = "prayer__track";
-    var prayerCopy = prayerLines.cloneNode(true);
-    prayerCopy.setAttribute("aria-hidden", "true");
-    prayerWindow.appendChild(prayerTrack);
-    prayerTrack.appendChild(prayerLines);
-    prayerTrack.appendChild(prayerCopy);
-    prayer.setAttribute("data-prayer-scroll", "running");
+  // --- Scripture (Inspirations: the Lord's Prayer, Psalm 23, Psalm 91; client, 2026-11-22) ---
+  // Each text drifts upward through a short window, slowly, in a seamless loop: the lines are
+  // followed by a second copy (hidden from screen readers) and the track moves by exactly one
+  // copy plus the gap. One speed for all three, about ten pixels a second, so the time is set
+  // from each text's own length. A text waits at its first line until it first comes into
+  // view, then never pauses (no button, no hover pause). Never under reduced motion; then the
+  // page keeps the plain full text.
+  var scriptureCalm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var scriptures = document.querySelectorAll("[data-scripture]");
+  if (scriptures.length && !scriptureCalm) {
+    // The time is measured when a text starts, not when the page is still loading: measured
+    // early, Safari reported a fraction of the text's height and it ran several times too fast.
+    var startScripture = function (block) {
+      var scriptureTrack = block.querySelector(".scripture__track");
+      var scriptureLines = scriptureTrack.querySelector(".scripture__lines");
+      var scriptureGap = parseFloat(window.getComputedStyle(scriptureTrack).rowGap) || 0;
+      scriptureTrack.style.setProperty("--scripture-seconds", Math.max(20, Math.round((scriptureLines.offsetHeight + scriptureGap) / 10)) + "s");
+      block.setAttribute("data-scripture-drift", "running");
+    };
+    Array.prototype.forEach.call(scriptures, function (block) {
+      var scriptureWindow = block.querySelector("[data-scripture-window]");
+      var scriptureLines = scriptureWindow.querySelector(".scripture__lines");
+      var scriptureTrack = document.createElement("div");
+      scriptureTrack.className = "scripture__track";
+      var scriptureCopy = scriptureLines.cloneNode(true);
+      scriptureCopy.setAttribute("aria-hidden", "true");
+      scriptureWindow.appendChild(scriptureTrack);
+      scriptureTrack.appendChild(scriptureLines);
+      scriptureTrack.appendChild(scriptureCopy);
+      block.setAttribute("data-scripture-drift", "waiting");
+    });
+    var watchScriptures = function () {
+      var scriptureWatch = "IntersectionObserver" in window ? new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) { startScripture(entry.target); scriptureWatch.unobserve(entry.target); }
+        });
+      }, { threshold: 0.35 }) : null;
+      Array.prototype.forEach.call(scriptures, function (block) {
+        if (scriptureWatch) scriptureWatch.observe(block); else startScripture(block);
+      });
+    };
+    if (document.readyState === "complete") watchScriptures(); else window.addEventListener("load", watchScriptures);
   }
 
   // --- Questions (hover to preview, click to pin) ------------------------------
@@ -188,10 +212,13 @@
         c.addEventListener("focusin", function () { fundEngage(i); });
       });
       fund.addEventListener("mouseleave", fundClear);
+      // The verse under each card is inside the grid since 2026-12-07; a pointer that moves
+      // down onto a verse has left the cards, so the reveal lets go there too.
+      [].slice.call(fund.querySelectorAll(".verse")).forEach(function (v) { v.addEventListener("mouseenter", fundClear); });
       fund.addEventListener("focusout", function (e) { if (!fund.contains(e.relatedTarget)) fundClear(); });
     } else {
       // Touch: there is no hover to reveal the photo, so a tap does it (client, 2026-08-31).
-      // Tapping the open card closes it; tapping another switches; tapping off the grid clears.
+      // Tapping the open card closes it; tapping another switches; tapping off the cards clears.
       // The cards hold no links, so a tap can't collide with navigation, and the browser only
       // fires click on a real tap — never while the finger is scrolling the page.
       fundCards.forEach(function (c, i) {
@@ -208,13 +235,88 @@
           if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") { e.preventDefault(); toggle(); }
         });
       });
+      // Off the cards includes the verse under each one (inside the grid since 2026-12-07).
       document.addEventListener("click", function (e) {
-        if (!fund.contains(e.target)) {
+        if (!e.target.closest || !e.target.closest("[data-fund-card]")) {
           fundClear();
           fundCards.forEach(function (o) { o.setAttribute("aria-expanded", "false"); });
         }
       });
     }
+  }
+
+  // --- Home: widths taken from the text (Rogan, 2026-12-08) -------------------
+  // Two things on Home are as wide as a piece of text. CSS cannot say that: a wrapped
+  // paragraph is as wide as its column, not as its longest line. So the text is measured.
+  // 1. Why We Ring and What We Fund are as wide as the opening paragraph above them ("make
+  //    sure these sections sit aligned with the text above them"): its longest line is
+  //    measured and handed down as --lede-width.
+  // 2. Each verse under a card is as wide as its own longest line, so it stands centred
+  //    under its card ("the scriptures seem to not be centered under the cards") with its
+  //    reference at the right end of it ("aligned to the right of the scripture"), as
+  //    "Psalm 100:1" stands at the right end of the motto.
+  // Both are measured again when the window changes size. Without this script the two
+  // sections keep the prose measure and each reference is centred under its verse.
+  var homeLede = document.querySelector(".hero-bleed__lede");
+  var homeBlocks = document.querySelector(".why__blocks");
+  var homeParas = homeBlocks ? [].slice.call(homeBlocks.querySelectorAll(".section-p")) : [];
+  var verses = [].slice.call(document.querySelectorAll(".verse"));
+  if ((verses.length || (homeLede && homeBlocks)) && document.createRange) {
+    // The width of the longest line of an element's text.
+    var lineWidth = function (el) {
+      var range = document.createRange();
+      range.selectNodeContents(el);
+      var rects = range.getClientRects();
+      var left = Infinity;
+      var right = -Infinity;
+      for (var i = 0; i < rects.length; i++) {
+        if (!rects[i].width) continue;
+        left = Math.min(left, rects[i].left);
+        right = Math.max(right, rects[i].right);
+      }
+      return right > left ? right - left : 0;
+    };
+    var fitHome = function () {
+      if (homeLede && homeBlocks) {
+        var ledeWidth = lineWidth(homeLede);
+        if (ledeWidth) {
+          homeBlocks.style.setProperty("--lede-width", Math.ceil(ledeWidth) + "px");
+          // Centred lines seldom fill their box to the last pixel (Safari's engine left up to
+          // 36px a side), so each paragraph's box is let out a little, up to 48px, to wherever
+          // its longest line comes nearest the opening paragraph's width without passing it.
+          homeParas.forEach(function (p) {
+            var best = 0;
+            var bestGap = Infinity;
+            for (var extra = 0; extra <= 48; extra += 2) {
+              p.style.maxWidth = Math.ceil(ledeWidth) + extra + "px";
+              var gap = ledeWidth - lineWidth(p);
+              if (gap < -1) continue;
+              if (gap < bestGap) { bestGap = gap; best = extra; }
+              if (bestGap < 1.5) break;
+            }
+            p.style.maxWidth = Math.ceil(ledeWidth) + best + "px";
+          });
+        }
+      }
+      verses.forEach(function (v) {
+        var verseLine = v.querySelector(".verse__line");
+        var verseRef = v.querySelector(".verse__ref");
+        if (!verseLine || !verseRef) return;
+        v.style.width = "";
+        var verseWidth = Math.max(lineWidth(verseLine), verseRef.getBoundingClientRect().width);
+        if (verseWidth) {
+          v.style.width = Math.ceil(verseWidth) + "px";
+          v.setAttribute("data-fitted", "");
+        }
+      });
+    };
+    var homeFrame = 0;
+    fitHome();
+    window.addEventListener("load", fitHome);
+    window.addEventListener("resize", function () {
+      window.cancelAnimationFrame(homeFrame);
+      homeFrame = window.requestAnimationFrame(fitHome);
+    });
   }
 
   // --- Intro (bell) --------------------------------------------------------

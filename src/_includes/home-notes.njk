@@ -1,33 +1,20 @@
-{#- Gold music notes on the right of the Home hero (client, 2026-10-12 and 2026-10-16: "the
-    gold musical-notes image or animation on the right side of the homepage", drifting gently
-    upward, no sound, the quieter version). Her own graphic was sent by text and is not in the
-    repo yet, so this is our drawing: six notes on a rising diagonal in the site gold. To use
-    her file instead, replace this whole include with
-      <img class="hero-notes" src="{{ '/uploads/<her file>' | url }}" alt="" aria-hidden="true">
-    and keep the .hero-notes placement rules in site.css (drop the per-note animation rules).
-    Motion is CSS only (site.css, "Home hero notes"); the notes sit still under reduced motion.
-    Decorative: hidden from screen readers, never clickable, no audio. #}
-<svg class="hero-notes" viewBox="0 0 160 400" aria-hidden="true" focusable="false">
-  <defs>
-    <g id="hero-note-quarter">
-      <ellipse rx="7.2" ry="5.2" transform="rotate(-22)"/>
-      <rect x="5.4" y="-36" width="1.9" height="36" rx="0.9"/>
-    </g>
-    <g id="hero-note-eighth">
-      <use href="#hero-note-quarter"/>
-      <path d="M7.3 -36 C7.6 -28 17.5 -25.5 15.2 -12 C14.6 -19.5 11 -23.5 7.3 -25 Z"/>
-    </g>
-  </defs>
-  <g transform="translate(22 368)"><g class="hero-notes__note"><use href="#hero-note-quarter"/></g></g>
-  <g transform="translate(46 306)"><g class="hero-notes__note"><use href="#hero-note-eighth"/></g></g>
-  <g transform="translate(62 244)"><g class="hero-notes__note">
-    <ellipse rx="7.2" ry="5.2" transform="rotate(-22)"/>
-    <rect x="5.4" y="-36" width="1.9" height="36" rx="0.9"/>
-    <ellipse cx="22" cy="-5" rx="7.2" ry="5.2" transform="rotate(-22 22 -5)"/>
-    <rect x="27.4" y="-41.5" width="1.9" height="36.5" rx="0.9"/>
-    <path d="M5.4 -36 L29.3 -41.5 L29.3 -35.5 L5.4 -30 Z"/>
-  </g></g>
-  <g transform="translate(100 186)"><g class="hero-notes__note"><use href="#hero-note-quarter"/></g></g>
-  <g transform="translate(114 124)"><g class="hero-notes__note"><use href="#hero-note-eighth"/></g></g>
-  <g transform="translate(136 66) scale(0.85)"><g class="hero-notes__note"><use href="#hero-note-quarter"/></g></g>
-</svg>
+{#- Gold music notes on Home (client, 2026-10-12 and 2026-10-16: "the gold musical-notes image or
+    animation on the right side of the homepage", drifting gently upward, no sound, "the quieter,
+    less busy version"). Her own graphic was sent by text and is not in the repo, so these are
+    our drawing.
+    Second try (Rogan, 2026-11-13: "experiment ... make sure this actually looks good and looks
+    like it belongs"). The first (round 7) stood six heavy notes in a column at the far right,
+    over the small bells; it read as stickers on the photograph and came off on 2026-10-29.
+    These belong to the lettering instead: three small notes leave the end of "Jubilate Deo" and
+    rise to the right, growing and then fading, as if the motto were being sung. Fine stems and
+    small heads in the script's own gold, so they read as part of the motto.
+    This include sits inside the Home h1, after the Latin. It is decoration: hidden from screen
+    readers, never clickable, no audio. Motion is CSS only (site.css, "Home: the motto's
+    notes"); under reduced motion the three stand still on the same rising line.
+    Each note is its own small drawing so it can move alone: an eighth note, a beamed pair, a
+    quarter note. #}
+<span class="motto-notes" aria-hidden="true">
+  <span class="motto-notes__note"><svg viewBox="-8 -36 24 42" focusable="false"><ellipse rx="6.2" ry="4.3" transform="rotate(-24)"/><rect x="4.75" y="-34" width="1.25" height="33" rx="0.6"/><path d="M6 -34 C6.5 -27.5 15.8 -25 13.7 -12.6 C13.7 -18.8 10.3 -22.6 6 -24.2 Z"/></svg></span>
+  <span class="motto-notes__note"><svg viewBox="-8 -40 37 46" focusable="false"><ellipse rx="6.2" ry="4.3" transform="rotate(-24)"/><rect x="4.75" y="-33.5" width="1.25" height="32.5" rx="0.6"/><ellipse cx="21" cy="-4.5" rx="6.2" ry="4.3" transform="rotate(-24 21 -4.5)"/><rect x="25.75" y="-38" width="1.25" height="32.5" rx="0.6"/><path d="M4.75 -34.2 L27 -38.6 L27 -34.2 L4.75 -29.8 Z"/></svg></span>
+  <span class="motto-notes__note"><svg viewBox="-8 -36 24 42" focusable="false"><ellipse rx="6.2" ry="4.3" transform="rotate(-24)"/><rect x="4.75" y="-34" width="1.25" height="33" rx="0.6"/></svg></span>
+</span>

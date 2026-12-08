@@ -4,44 +4,81 @@ title: Give
 permalink: /donate/
 description: Gifts help restore church bells and towers, pipe organs, rose windows, and stained glass. Give by check, or by card through Stripe.
 ---
-{#- Inner-page hero (polish, 2026-09-29): the same shape as every section on the site, a plain
-    h1 and one white paragraph in the 1200px column. The paragraph is the client's, verbatim.
-    No period after the h1 (round 7, 2026-10-16). #}
-<section class="section section--hero">
-  <div class="wrap stack">
-    <h1 class="display">Give</h1>
-    <p class="section-p">Gifts help restore church bells and towers, pipe organs, rose windows, and stained glass.</p>
-  </div>
-</section>
-
-{#- Online giving (client, 2026-09-29): Stripe plus check, the foundation absorbs the fee,
-    receipts go out automatically. The card button is a Stripe Payment Link (Stripe's hosted
-    page, nothing entered on this site). Until the link exists in src/_data/site.json the button
-    is a stub that explains itself. The old amount-and-details mock is gone (git history, v2). #}
-<section class="section section--page">
-  <div class="wrap stack stack--lg">
-    <div class="stack stack--sm">
-      <h2 class="m0">By check</h2>
-      {#- Her wording and address, 2026-10-16: a sentence, the address, then the receipt line. #}
-      <p class="section-p">To give by check, please make it payable to The DingDong Foundation, Inc. and mail it to:</p>
-      <address class="section-p give__address">The DingDong Foundation, Inc.<br>
-        P.O. Box 1414<br>
-        Sarasota, FL 34230</address>
-      <p class="section-p">A receipt will be sent.</p>
+{#- The bell photo stands here as it does on Home (Rogan, 2026-12-08: "make the bell photo on
+    the donate page appear the same way it does on the home page"): the same file, full width
+    across the top with nothing on it, the same height on every screen, its foot dissolving
+    into the page. The title with its sentence and the two ways to give follow under it on the
+    left edge, a section gap apart as before; their words and order are unchanged.
+    Before: from 2026-11-13 one arched photo stood beside the text, in a column five twelfths
+    of the page wide (her west rose of Chartres, then from 2026-12-02 a close cut of this
+    bell, which he found huge on 2026-12-08, first as a tall arch and then as a smaller one).
+    The h1 and its paragraph are the client's, verbatim; no period after the h1 (round 7). #}
+<section class="section section--hero hero-bleed">
+  <figure class="hero-bleed__media figure figure--bell">
+    <div class="hero-bleed__frame">
+      <img src="{{ '/uploads/holy-sepulchre-bells.jpg' | url }}" alt="Looking up at the great bell in a stone ringing chamber, smaller bells hanging in the arched openings around it" width="1280" height="715" fetchpriority="high">
+      <div class="hero-bleed__scrim" aria-hidden="true"></div>
     </div>
-    {#- Quiet on purpose (Rogan, 2026-09-29): an underlined line of text, not a bright button.
-        The page should feel humble. #}
+  </figure>
+  <div class="wrap hero-bleed__body">
+    <div class="stack">
+      <h1 class="display">Give</h1>
+      <p class="section-p">Gifts help restore church bells and towers, pipe organs, rose windows, and stained glass.</p>
+    </div>
+    {#- Two columns under the title from 901px (Rogan, 2026-12-08: with the photo gone to the top
+        "the spacing of the text on the donate page feels weird", then "write a section about
+        how god calls you to tithe and donating to the foundation is a good way to give back to
+        the churches across the country"). The two ways to give stand where they always have,
+        in the first seven of twelve columns; the new section, Why We Give, stands in the last
+        five, where the photo stood, its heading level with By Check. On phones and tablets it
+        follows the ways to give. #}
+    <div class="give__columns">
+    {#- Online giving (client, 2026-09-29): Stripe plus check, the foundation absorbs the fee,
+        receipts go out automatically. The card button is a Stripe Payment Link (Stripe's hosted
+        page, nothing entered on this site). Until the link exists in src/_data/site.json the
+        button is a stub that explains itself. The old amount-and-details mock is gone (git
+        history, v2). #}
+    <div class="stack stack--lg">
+      <div class="stack stack--sm">
+        <h2 class="m0">By Check</h2>
+        {#- Her wording and address, 2026-10-16: a sentence, the address, then the receipt line. #}
+        <p class="section-p">To give by check, please make it payable to The DingDong Foundation, Inc. and mail it to:</p>
+        <address class="section-p give__address">The DingDong Foundation, Inc.<br>
+          P.O. Box 1414<br>
+          Sarasota, FL 34230</address>
+        <p class="section-p">A receipt will be sent.</p>
+      </div>
+      {#- Quiet on purpose (Rogan, 2026-09-29): an underlined line of text, not a bright button.
+          The page should feel humble. #}
+      <div class="stack stack--sm">
+        <h2 class="m0">Online</h2>
+        <p class="section-p">Gifts by card go through Stripe's secure page. The foundation covers the processing fee, so the whole of your gift goes to the work, and a receipt is emailed to you as soon as the gift goes through.</p>
+        <p class="section-p">
+          {%- if site.stripePaymentLink %}
+          <a class="btn btn--ghost" href="{{ site.stripePaymentLink }}" rel="noopener">Give by card on Stripe</a>
+          {%- else %}
+          <button class="btn btn--ghost" type="button" data-give-stub aria-describedby="give-note">Give by card on Stripe</button>
+          {%- endif %}
+        </p>
+        <p class="section-p" id="give-note" data-give-note hidden>Online giving opens as soon as the Stripe account is connected.</p>
+      </div>
+    </div>
+    {#- Why We Give (Rogan, 2026-12-08). Our wording, written to his brief, in the register the
+        client asked for on 2026-11-16; a draft until she has read it. It says what scripture
+        asks (the tithe, a tenth), then that a gift to the foundation is one way to give back to
+        churches across the country, beside what a giver gives to their own church; it promises
+        nothing in return. The verse is our choice, Leviticus 27:30 in the King James wording,
+        word for word, set as scripture is everywhere on the site: italic in the motto's gold,
+        in quotation marks, its reference white at the right end. #}
     <div class="stack stack--sm">
-      <h2 class="m0">Online</h2>
-      <p class="section-p">Gifts by card go through Stripe's secure page. The foundation covers the processing fee, so the whole of your gift goes to the work, and a receipt is emailed to you as soon as the gift goes through.</p>
-      <p class="section-p">
-        {%- if site.stripePaymentLink %}
-        <a class="btn btn--ghost" href="{{ site.stripePaymentLink }}" rel="noopener">Give by card on Stripe</a>
-        {%- else %}
-        <button class="btn btn--ghost" type="button" data-give-stub aria-describedby="give-note">Give by card on Stripe</button>
-        {%- endif %}
+      <h2 class="m0">Why We Give</h2>
+      <p class="section-p">Scripture calls God's people to tithe: to return to the Lord a tenth of what they have received, for the care of the house of God. Earlier generations gave in this way, and their gifts built the churches we have inherited, with their bells, their organs, and their glass.</p>
+      <p class="verse verse--start">
+        <span class="verse__line">“And all the tithe of the land, whether of the seed of the land, or of the fruit of the tree, is the LORD’s: it is holy unto the LORD.”</span>
+        <cite class="verse__ref">Leviticus 27:30 KJV</cite>
       </p>
-      <p class="section-p" id="give-note" data-give-note hidden>Online giving opens as soon as the Stripe account is connected.</p>
+      <p class="section-p">A gift to the foundation is one way to give back. Alongside what you give to your own church, it helps congregations across the country restore their bells, organs, and windows.</p>
+    </div>
     </div>
   </div>
 </section>

@@ -49,7 +49,7 @@ PAIRS.push(
   ["ivory-300", "navy-950", "footer links, contact"],
   ["ivory-400", "navy-950", "footer legal line, Ave Maria"],
   ["gold-400", "navy-950", "footer Ding Dong"],
-  ["gold-400", "navy-700", "header wordmark (accent-warm on surface-card)"],
+  ["white", "navy-700", "header wordmark (white since 2026-11-13, on surface-card)"],
   ["gold-200", "navy-950", "footer link hover"],
 );
 PAIRS.push(
@@ -68,17 +68,16 @@ PAIRS.push(
   ["gold-700", "intro glow on ivory", "entrance motto over the glow"],
   ["navy-950", "intro glow on ivory", "entrance button label over the glow"],
 );
-// Home hero (client PDF, 2026-09-10): text sits over the bell photo on a navy-950 scrim that
-// reaches 0.85 alpha behind the text block (.hero-bleed__scrim in site.css). The photo pixel
-// under it could be anything, so model the worst case: the scrim over pure white.
-tokens["hero scrim on white"] = over(tokens["navy-950"], 0.85, "#ffffff");
+// Home hero: no words sit over the bell photo at any width since 2026-12-02 (client, relayed:
+// the text was covering the bell). The motto, the citation, and the paragraph sit under the
+// photo on the page navy (--surface-page, navy-900), with the next section's navy-925 fade
+// behind the foot of the paragraph. Until then the words lay over the photo on a 0.85 navy
+// wash, modelled here over pure white. tests/structure.mjs holds that nothing is laid over
+// the photo, so the pairs to check are the plain ones.
 PAIRS.push(
-  ["gold-300", "hero scrim on white", "Jubilate Deo over the hero photo"],
-  ["gold-300", "hero scrim on white", "English motto under it (round 7)"],
-  ["white", "hero scrim on white", "Psalm 100:1 citation (round 7)"],
-  ["white", "hero scrim on white", "hero lede over the photo"],
-  ["ivory-50", "hero scrim on white", "hero lede over the photo (legacy pair)"],
-  ["ivory-300", "hero scrim on white", "hero caption over the photo"],
+  ["gold-300", "navy-900", "Jubilate Deo and the English motto under the hero photo"],
+  ["white", "navy-900", "Psalm 100:1 citation and the hero paragraph under the photo"],
+  ["white", "navy-925", "foot of the hero paragraph over the next section's fade"],
 );
 
 for (const [name, [tint, alpha]] of Object.entries(GLASS)) {
