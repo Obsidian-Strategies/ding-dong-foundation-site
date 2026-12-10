@@ -1,17 +1,35 @@
-// Apply and Give page behaviour. Form delivery and online giving are stubbed until a form
-// service and the Stripe Payment Link exist.
+// Apply and Give page behaviour. The Apply form is sent by server/apply.mjs (2026-12-09); online
+// giving is stubbed until the Stripe Payment Link exists.
 (function () {
   // --- Apply -------------------------------------------------------------
   // The first-inquiry form (client, 2026-09-29): her seventeen fields, the date filled in here,
-  // every required field checked before the thank-you. Delivery is stubbed until a form
-  // service is chosen.
+  // every required field checked, then sent; the thank-you shows once it has gone.
   var applyForm = document.querySelector("[data-apply-form]");
   if (applyForm) {
     var applyCard = document.querySelector("[data-apply-card]");
     var applySuccess = document.querySelector("[data-apply-success]");
     var dateField = applyForm.querySelector("[data-apply-date]");
     if (dateField) dateField.value = new Date().toISOString().slice(0, 10);
+    var status = applyForm.querySelector("[data-apply-status]");
+    var sendButton = applyForm.querySelector("[data-apply-send]");
+    var sendLabel = sendButton.textContent;
+    var sending = false;
     var emailOk = function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); };
+    // The script checks the fields itself, so the browser's own bubbles stay off; without
+    // script the browser checks the required fields before posting.
+    applyForm.noValidate = true;
+    // Documents (2026-12-09): the files travel in the email, so all together stay under
+    // data-max-mb, as the sender requires.
+    var tooLarge = function (field) {
+      var control = field.querySelector('input[type="file"]');
+      var mb = parseFloat(field.getAttribute("data-max-mb") || "0");
+      if (!control || !mb) return false;
+      var bytes = Array.prototype.reduce.call(control.files, function (n, f) { return n + f.size; }, 0);
+      return bytes > mb * 1024 * 1024;
+    };
+    var errorFor = function (field) {
+      return (tooLarge(field) && field.getAttribute("data-error-size")) || field.getAttribute("data-error") || "This is needed.";
+    };
 
     // A field is complete when its text control has a value (and, for email, a plausible
     // one), or when at least one of its radios or checkboxes is ticked.
@@ -23,7 +41,7 @@
       // Documents (Rogan, 2026-10-12): optional, at most data-max-files of them.
       if (control.type === "file") {
         var max = parseInt(field.getAttribute("data-max-files") || "0", 10);
-        return !(max > 0 && control.files.length > max) && (!field.hasAttribute("data-required") || control.files.length > 0);
+        return !(max > 0 && control.files.length > max) && !tooLarge(field) && (!field.hasAttribute("data-required") || control.files.length > 0);
       }
       var v = control.value.trim();
       if (control.type === "email") return emailOk(v);
@@ -46,7 +64,7 @@
       var first = null;
       Array.prototype.forEach.call(fields, function (field) {
         if (fieldOk(field)) { clearError(field); return; }
-        showError(field, field.getAttribute("data-error") || "This is needed.");
+        showError(field, errorFor(field));
         if (!first) first = field;
       });
       if (first) {
@@ -54,9 +72,27 @@
         if (control) control.focus();
         return;
       }
-      applyCard.hidden = true;
-      applySuccess.hidden = false;
-      applySuccess.scrollIntoView({ block: "start" });
+      // Send it (2026-12-09). The thank-you shows only once the sender says the email went.
+      if (sending) return;
+      sending = true;
+      status.hidden = true;
+      sendButton.disabled = true;
+      sendButton.textContent = "Sending…";
+      fetch(applyForm.action, { method: "POST", body: new FormData(applyForm), headers: { Accept: "application/json" } })
+        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+        .then(function (result) {
+          if (!result.ok) throw new Error(result.message || "");
+          applyCard.hidden = true;
+          applySuccess.hidden = false;
+          applySuccess.scrollIntoView({ block: "start" });
+        })
+        .catch(function (err) {
+          status.textContent = (err && err.message) || "Your inquiry could not be sent. Please try again in a few minutes.";
+          status.hidden = false;
+          sending = false;
+          sendButton.disabled = false;
+          sendButton.textContent = sendLabel;
+        });
     });
 
     // Clear a field's error as soon as it is completed.
@@ -67,7 +103,7 @@
     applyForm.addEventListener("change", function (e) {
       var field = e.target.closest && e.target.closest("[data-required], [data-max-files]");
       if (!field) return;
-      if (fieldOk(field)) clearError(field); else showError(field, field.getAttribute("data-error") || "This is needed.");
+      if (fieldOk(field)) clearError(field); else showError(field, errorFor(field));
       if (e.target.type === "file") {
         var list = field.querySelector("[data-file-list]");
         var names = Array.prototype.map.call(e.target.files, function (f) { return f.name; });

@@ -1,0 +1,18 @@
+# Serves the built site, and hands the Apply form to the sender (server/apply.mjs) on port 3000.
+# Railway sets PORT.
+{
+	admin off
+}
+
+:{$PORT:8080} {
+	handle /api/* {
+		request_body {
+			max_size 27MB
+		}
+		reverse_proxy localhost:{$APPLY_PORT:3000}
+	}
+	handle {
+		root * /srv
+		file_server
+	}
+}

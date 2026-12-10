@@ -662,6 +662,10 @@ h2 + .resources__group { margin-top: 0; }
 .apply__note { margin-top: var(--space-6); max-width: var(--measure-prose); }
 /* The inquiry form and its thank-you sit on the page, not in a card (polish, 2026-09-29). */
 .apply-form { max-width: var(--content-max); }
+/* Delivery (2026-12-09): the robot trap is off the page for people and screen readers; the
+   line under the button says when an inquiry could not be sent. */
+.apply__trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.apply__status { margin: 0; max-width: var(--measure-prose); }
 .apply__thanks { margin: 0; font-family: var(--font-display); font-size: var(--font-size-title); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-display); color: var(--text-heading); }
 
 /* Give, By check (client, 2026-10-16): the mailing address as plain lines at the section
