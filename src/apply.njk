@@ -141,10 +141,14 @@ description: Begin with a short inquiry. Tell us about your organization and you
             <span class="field__error" id="raised-error" hidden></span>
           </div>
 
-          {#- Optional (client, 2026-10-16): grant amounts are discussed after the first review. #}
-          <div class="field">
-            <label for="requested">Grant amount requested</label>
-            <div><input class="field__control" id="requested" name="requested" type="text" inputmode="decimal"></div>
+          {#- Required since 2026-12-10, with her note under the label (client, text relayed by Rogan:
+              "please make 'Grant amount requested' required, with a note underneath: 'Your best
+              estimate is fine.'"). Optional from 2026-10-16 until then. #}
+          <div class="field" data-required data-error="We need the grant amount requested.">
+            <label for="requested">Grant amount requested<span class="field__req" aria-hidden="true">*</span></label>
+            <span class="field__hint" id="requested-hint">Your best estimate is fine.</span>
+            <div><input class="field__control" id="requested" name="requested" type="text" inputmode="decimal" required aria-describedby="requested-hint requested-error"></div>
+            <span class="field__error" id="requested-error" hidden></span>
           </div>
 
           <div class="field">

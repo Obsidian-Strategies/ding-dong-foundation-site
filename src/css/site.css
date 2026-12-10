@@ -235,17 +235,13 @@ main > section.section:last-of-type::after {
    photo on the page's left edge, not centred: the title block, then the two ways to give, a
    full section gap apart as they have always been. The space above and beside it is Home's. */
 .hero-bleed__body { position: relative; z-index: 1; display: flex; flex-direction: column; gap: calc(var(--section-y) * 2); padding: var(--space-7) var(--space-6) var(--section-y); max-width: calc(var(--page-max) + 2 * var(--space-6)); }
-/* Under Give's title, two columns from 901px (Rogan, 2026-12-08: with the photo at the top the
-   text stood alone on the left, "the spacing ... feels weird"; then he asked for a section on
-   tithing). The two ways to give keep the first seven of twelve columns, where they have always
-   stood; Why We Give takes the last five, where the photo stood, the same split Resources
-   uses, so its heading is level with By Check. Narrower than that it follows the ways to give,
-   a section gap below. */
+/* Give under its title (Rogan, 2026-12-08): the ways to give in the first seven of twelve
+   columns from 901px, where they have always stood. Why We Give stood in the last five until
+   2026-12-10 (client: take it out, keep its verse above the Stripe part); they are empty now. */
 .give__columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--section-y) * 2) var(--space-5); align-items: start; }
 @media (min-width: 901px) {
   .give__columns { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .give__columns > :first-child { grid-column: 1 / span 7; }
-  .give__columns > :last-child { grid-column: 8 / span 5; }
 }
 @media (min-width: 901px) {
   .hero-bleed__frame { height: clamp(34vw, calc(100vh - 290px), 55.86vw); height: clamp(34vw, calc(100svh - 290px), 55.86vw); }
@@ -475,6 +471,17 @@ main > section.section:last-of-type::after {
 .btn--ghost:hover { background: transparent; color: var(--text-link-hover); }
 .btn--ghost:active { transform: none; }
 .btn--ghost:focus-visible { border-radius: var(--radius-sm); box-shadow: var(--glass-focus); }
+/* Line: the Give by card button (Rogan, 2026-12-10, in place of the underlined link). The
+   entrance's hairline "Ring the bell" pill turned for the navy page: a white label at body size,
+   regular weight, a 1px gold line, no fill, no bloom, no shadow at rest; hover and press fill it
+   gold with a navy label. Quieter than the gold primary button, on purpose. */
+.btn--line { padding: 12px 30px; font-weight: var(--weight-regular); letter-spacing: 0.05em; color: var(--white); }
+.btn--line::before { content: none; }
+.btn--line::after { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1px var(--gold-400); }
+.btn--line:hover { color: var(--navy-950); }
+.btn--line:hover::after { background: var(--gold-400); box-shadow: inset 0 0 0 1px var(--gold-400); }
+.btn--line:active::after { background: var(--gold-300); box-shadow: inset 0 0 0 1px var(--gold-300); }
+.btn--line:focus-visible::after { box-shadow: inset 0 0 0 1px var(--gold-400), var(--glass-focus); }
 
 .actions { display: flex; gap: var(--space-5); flex-wrap: wrap; align-items: center; }
 

@@ -25,13 +25,12 @@ description: Gifts help restore church bells and towers, pipe organs, rose windo
       <h1 class="display">Give</h1>
       <p class="section-p">Gifts help restore church bells and towers, pipe organs, rose windows, and stained glass.</p>
     </div>
-    {#- Two columns under the title from 901px (Rogan, 2026-12-08: with the photo gone to the top
-        "the spacing of the text on the donate page feels weird", then "write a section about
-        how god calls you to tithe and donating to the foundation is a good way to give back to
-        the churches across the country"). The two ways to give stand where they always have,
-        in the first seven of twelve columns; the new section, Why We Give, stands in the last
-        five, where the photo stood, its heading level with By Check. On phones and tablets it
-        follows the ways to give. #}
+    {#- Why We Give, the section on tithing beside the two ways to give (Rogan, 2026-12-08), left
+        on 2026-12-10 (client, text: "I'd take out the 'Why We Give' portion on the Donate page that
+        calls for 10% tithing ... I do, however, like the scripture you've cited so let's keep that
+        above the Stripe section"). Its verse, Leviticus 27:30 KJV, stands between By Check and
+        Online, set as scripture is everywhere on the site, starting on the left edge. The ways to give keep the
+        first seven of twelve columns (give__columns); the last five are empty again. #}
     <div class="give__columns">
     {#- Online giving (client, 2026-09-29): Stripe plus check, the foundation absorbs the fee,
         receipts go out automatically. The card button is a Stripe Payment Link (Stripe's hosted
@@ -48,36 +47,28 @@ description: Gifts help restore church bells and towers, pipe organs, rose windo
           Sarasota, FL 34230</address>
         <p class="section-p">A receipt will be sent.</p>
       </div>
-      {#- Quiet on purpose (Rogan, 2026-09-29): an underlined line of text, not a bright button.
-          The page should feel humble. #}
-      <div class="stack stack--sm">
-        <h2 class="m0">Online</h2>
-        <p class="section-p">Gifts by card go through Stripe's secure page. The foundation covers the processing fee, so the whole of your gift goes to the work, and a receipt is emailed to you as soon as the gift goes through.</p>
-        <p class="section-p">
-          {%- if site.stripePaymentLink %}
-          <a class="btn btn--ghost" href="{{ site.stripePaymentLink }}" rel="noopener">Give by card on Stripe</a>
-          {%- else %}
-          <button class="btn btn--ghost" type="button" data-give-stub aria-describedby="give-note">Give by card on Stripe</button>
-          {%- endif %}
-        </p>
-        <p class="section-p" id="give-note" data-give-note hidden>Online giving opens as soon as the Stripe account is connected.</p>
-      </div>
-    </div>
-    {#- Why We Give (Rogan, 2026-12-08). Our wording, written to his brief, in the register the
-        client asked for on 2026-11-16; a draft until she has read it. It says what scripture
-        asks (the tithe, a tenth), then that a gift to the foundation is one way to give back to
-        churches across the country, beside what a giver gives to their own church; it promises
-        nothing in return. The verse is our choice, Leviticus 27:30 in the King James wording,
-        word for word, set as scripture is everywhere on the site: italic in the motto's gold,
-        in quotation marks, its reference white at the right end. #}
-    <div class="stack stack--sm">
-      <h2 class="m0">Why We Give</h2>
-      <p class="section-p">Scripture calls God's people to tithe: to return to the Lord a tenth of what they have received, for the care of the house of God. Earlier generations gave in this way, and their gifts built the churches we have inherited, with their bells, their organs, and their glass.</p>
+      {#- Quiet on purpose (Rogan, 2026-09-29): never a bright button; the page should feel humble.
+          It was an underlined line of text until 2026-12-10, when Rogan said it looked like "a
+          shitty hyperlink" and chose a hairline button in the site's own style (.btn--line). #}
       <p class="verse verse--start">
         <span class="verse__line">“And all the tithe of the land, whether of the seed of the land, or of the fruit of the tree, is the LORD’s: it is holy unto the LORD.”</span>
         <cite class="verse__ref">Leviticus 27:30 KJV</cite>
       </p>
-      <p class="section-p">A gift to the foundation is one way to give back. Alongside what you give to your own church, it helps congregations across the country restore their bells, organs, and windows.</p>
+      <div class="stack stack--sm">
+        <h2 class="m0">Online</h2>
+        {#- The fee sentence left on 2026-12-10 (client, text relayed by Rogan: "please remove the sentence
+            'The foundation covers the processing fee, so the whole of your gift goes to the work.'
+            (let's keep things simple)"). The receipt clause stays as its own sentence. #}
+        <p class="section-p">Gifts by card go through Stripe's secure page. A receipt is emailed to you as soon as the gift goes through.</p>
+        <p class="section-p">
+          {%- if site.stripePaymentLink %}
+          <a class="btn btn--line" href="{{ site.stripePaymentLink }}" rel="noopener">Give by card on Stripe</a>
+          {%- else %}
+          <button class="btn btn--line" type="button" data-give-stub aria-describedby="give-note">Give by card on Stripe</button>
+          {%- endif %}
+        </p>
+        <p class="section-p" id="give-note" data-give-note hidden>Online giving opens as soon as the Stripe account is connected.</p>
+      </div>
     </div>
     </div>
   </div>

@@ -41,7 +41,7 @@ for (const bg of ["navy-900", "navy-925", "navy-800", "navy-700"]) {
 }
 PAIRS.push(
   ["navy-950", "gold-400", "primary/warm button label, active nav"],
-  ["navy-950", "gold-300", "primary/warm button hover label"],
+  ["navy-950", "gold-300", "primary/warm button hover label, Give line button pressed"],
   ["gold-200", "navy-600", "tag label"],
   ["rose-200", "navy-600", "rose tag label"],
   ["white", "navy-950", "footer name and email"],
