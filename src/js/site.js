@@ -20,11 +20,18 @@
     applyForm.noValidate = true;
     // Documents (2026-12-09): the files travel in the email, so all together stay under
     // data-max-mb, as the sender requires.
+    // Documents (Rogan, 2026-12-11): a browser forgets the files of an earlier choice when the
+    // picker is opened again, so the script keeps every file chosen here, lists them with a
+    // Remove button each, and sends them all. The picker is given the whole list back where the
+    // browser allows it, so it shows the right count.
+    var fileInput = applyForm.querySelector('input[type="file"][name="files"]');
+    var chosen = [];
+    var filesOf = function (control) { return control === fileInput ? chosen : Array.prototype.slice.call(control.files); };
     var tooLarge = function (field) {
       var control = field.querySelector('input[type="file"]');
       var mb = parseFloat(field.getAttribute("data-max-mb") || "0");
       if (!control || !mb) return false;
-      var bytes = Array.prototype.reduce.call(control.files, function (n, f) { return n + f.size; }, 0);
+      var bytes = filesOf(control).reduce(function (n, f) { return n + f.size; }, 0);
       return bytes > mb * 1024 * 1024;
     };
     var errorFor = function (field) {
@@ -41,7 +48,8 @@
       // Documents (Rogan, 2026-10-12): optional, at most data-max-files of them.
       if (control.type === "file") {
         var max = parseInt(field.getAttribute("data-max-files") || "0", 10);
-        return !(max > 0 && control.files.length > max) && !tooLarge(field) && (!field.hasAttribute("data-required") || control.files.length > 0);
+        var count = filesOf(control).length;
+        return !(max > 0 && count > max) && !tooLarge(field) && (!field.hasAttribute("data-required") || count > 0);
       }
       var v = control.value.trim();
       if (control.type === "email") return emailOk(v);
@@ -78,7 +86,12 @@
       status.hidden = true;
       sendButton.disabled = true;
       sendButton.textContent = "Sending…";
-      fetch(applyForm.action, { method: "POST", body: new FormData(applyForm), headers: { Accept: "application/json" } })
+      var data = new FormData(applyForm);
+      if (fileInput) {
+        data.delete("files");
+        chosen.forEach(function (f) { data.append("files", f, f.name); });
+      }
+      fetch(applyForm.action, { method: "POST", body: data, headers: { Accept: "application/json" } })
         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
         .then(function (result) {
           if (!result.ok) throw new Error(result.message || "");
@@ -100,15 +113,49 @@
       var field = e.target.closest && e.target.closest("[data-required]");
       if (field && fieldOk(field)) clearError(field);
     });
+    var fileField = fileInput && fileInput.closest("[data-max-files]");
+    var fileList = fileField && fileField.querySelector("[data-file-list]");
+    var syncFiles = function () {
+      // Give the picker the whole list (not every older browser allows it; the list is sent anyway).
+      try {
+        var dt = new DataTransfer();
+        chosen.forEach(function (f) { dt.items.add(f); });
+        fileInput.files = dt.files;
+      } catch (err) { /* the list below and the send still carry every file */ }
+      fileList.textContent = "";
+      chosen.forEach(function (f, i) {
+        var li = document.createElement("li");
+        var name = document.createElement("span");
+        name.className = "file-list__name";
+        name.textContent = f.name;
+        var remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "file-list__remove";
+        remove.textContent = "Remove";
+        remove.setAttribute("aria-label", "Remove " + f.name);
+        remove.addEventListener("click", function () {
+          chosen.splice(i, 1);
+          syncFiles();
+          if (fieldOk(fileField)) clearError(fileField); else showError(fileField, errorFor(fileField));
+          fileInput.focus();
+        });
+        li.appendChild(name);
+        li.appendChild(remove);
+        fileList.appendChild(li);
+      });
+    };
     applyForm.addEventListener("change", function (e) {
       var field = e.target.closest && e.target.closest("[data-required], [data-max-files]");
       if (!field) return;
-      if (fieldOk(field)) clearError(field); else showError(field, errorFor(field));
-      if (e.target.type === "file") {
-        var list = field.querySelector("[data-file-list]");
-        var names = Array.prototype.map.call(e.target.files, function (f) { return f.name; });
-        if (list) list.textContent = names.length ? "Attached: " + names.join(", ") : "";
+      if (e.target === fileInput && fileList) {
+        // Add the new choice to the earlier ones; the same file chosen twice is kept once.
+        Array.prototype.forEach.call(fileInput.files, function (f) {
+          var dup = chosen.some(function (c) { return c.name === f.name && c.size === f.size && c.lastModified === f.lastModified; });
+          if (!dup) chosen.push(f);
+        });
+        syncFiles();
       }
+      if (fieldOk(field)) clearError(field); else showError(field, errorFor(field));
     });
   }
 

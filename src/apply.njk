@@ -160,10 +160,19 @@ description: Begin with a short inquiry. Tell us about your organization and you
             <span class="field__error" id="requested-error" hidden></span>
           </div>
 
+          {#- Two fields since 2026-12-11 (Rogan: "the estimated start and end date should be split
+              into two fields"); one "Desired start / completion" field until then. Still optional
+              and still free text, since an applicant may only know a season. #}
           <div class="field">
-            <label for="dates">Desired start / completion</label>
-            <span class="field__hint" id="dates-hint">Approximate dates.</span>
-            <div><input class="field__control" id="dates" name="dates" type="text" aria-describedby="dates-hint"></div>
+            <label for="start">Desired start date</label>
+            <span class="field__hint" id="start-hint">An approximate date is fine.</span>
+            <div><input class="field__control" id="start" name="start" type="text" aria-describedby="start-hint"></div>
+          </div>
+
+          <div class="field">
+            <label for="completion">Desired completion date</label>
+            <span class="field__hint" id="completion-hint">An approximate date is fine.</span>
+            <div><input class="field__control" id="completion" name="completion" type="text" aria-describedby="completion-hint"></div>
           </div>
         </fieldset>
 
@@ -172,12 +181,14 @@ description: Begin with a short inquiry. Tell us about your organization and you
 
           {#- Documents (Rogan, 2026-10-12): optional, up to ten files. Her "do not attach proposals
               or photographs yet" line under the form left with this, since it contradicted the
-              upload. The files go with the email (2026-12-09). #}
+              upload. The files go with the email (2026-12-09). Since 2026-12-11 each choice adds to
+              the list instead of replacing it, and each file can be removed (Rogan's test inquiry
+              arrived with one file: a second choice had replaced the first). #}
           <div class="field" data-max-files="10" data-max-mb="25" data-error="Please attach no more than 10 files." data-error-size="Please keep the files under 25 MB in all.">
             <label for="files">Documents</label>
             <span class="field__hint" id="files-hint">Your proposal, photographs, or drawings, if you have them. Up to 10 files, PDF or images, 25 MB in all.</span>
             <div><input class="field__control field__file" id="files" name="files" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.heic,.doc,.docx,application/pdf,image/*" aria-describedby="files-hint files-list files-error"></div>
-            <span class="field__hint" id="files-list" data-file-list aria-live="polite"></span>
+            <ul class="file-list" id="files-list" data-file-list aria-live="polite"></ul>
             <span class="field__error" id="files-error" hidden></span>
           </div>
         </fieldset>

@@ -3,6 +3,9 @@
 // the same container: Caddy hands it POST /api/apply, it checks the inquiry again, and sends it
 // as one email, attachments included, through Resend's HTTP API. The applicant's address is the
 // reply-to, so a reply goes straight to them. The recipient address never appears on the site.
+// Since 2026-12-11 (Rogan): the inquiry also travels as a formatted PDF (inquiry-pdf.mjs, the
+// layout of the sample of 2026-12-08), the dates are two fields, and the applicant is sent an
+// email saying the inquiry was received, with a copy of what they sent.
 //
 // Settings (environment, never in this public repo):
 //   RESEND_API_KEY  required to send; without it every inquiry is refused with an error
@@ -12,6 +15,7 @@
 //   APPLY_PORT      default 3000 (Caddy proxies to it)
 //   RESEND_API_URL  default https://api.resend.com/emails (tests point it at a fake)
 import { createServer } from "node:http";
+import { buildInquiryPdf, inquiryFileName, receivedAt } from "./inquiry-pdf.mjs";
 
 const PORT = Number(process.env.APPLY_PORT || 3000);
 const TO = process.env.APPLY_TO || "inquiries@thedingdongfoundation.org";
@@ -41,7 +45,8 @@ const FIELDS = [
   ["cost", "Total project cost"],
   ["raised", "Funds already raised"],
   ["requested", "Grant amount requested"],
-  ["dates", "Desired start / completion"],
+  ["start", "Desired start date"],
+  ["completion", "Desired completion date"],
 ];
 const REQUIRED = ["org", "ein", "c3", "address", "contact", "role", "email", "phone", "ptype", "description", "cost", "raised", "requested"];
 const PTYPE = { bells: "Bells / tower", organ: "Pipe organ", glass: "Rose window or stained glass", training: "Artisan training", other: "Other" };
@@ -86,26 +91,74 @@ const readInquiry = async (form) => {
   return { values, files };
 };
 
-const buildEmail = async ({ values, files }) => {
-  const shown = (v) => (Array.isArray(v) ? v.join(", ") : v) || "(not given)";
-  const text = FIELDS.map(([k, label]) => `${label}:\n${shown(values[k])}\n`).join("\n")
-    + (files.length ? `\nAttached: ${files.map((f) => f.name).join(", ")}\n` : "");
-  const rows = FIELDS.map(([k, label]) => `<tr><th align="left" valign="top" style="padding:6px 16px 6px 0;white-space:nowrap">${escapeHtml(label)}</th><td style="padding:6px 0;white-space:pre-wrap">${escapeHtml(shown(values[k]))}</td></tr>`).join("");
-  const html = `<p>A grant inquiry was sent from the Apply page.</p><table style="border-collapse:collapse;font-family:Georgia,serif;font-size:15px">${rows}</table>`
-    + (files.length ? `<p>Attached: ${files.map((f) => escapeHtml(f.name)).join(", ")}</p>` : "");
-  const attachments = await Promise.all(files.map(async (f) => ({
-    filename: f.name.replace(/[\r\n"]/g, "").slice(-120),
-    content: Buffer.from(await f.arrayBuffer()).toString("base64"),
-  })));
+// The answers as plain text and as an HTML table, for both emails.
+const shown = (v) => (Array.isArray(v) ? v.join(", ") : v) || "(not given)";
+// The date reads "December 11, 2026", not as the form sends it.
+const shownAnswer = (values, k) => (k === "date" ? new Date(`${values.date}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }) : shown(values[k]));
+const answersText = ({ values, files }) => FIELDS.map(([k, label]) => `${label}:\n${shownAnswer(values, k)}\n`).join("\n")
+  + (files.length ? `\nDocuments: ${files.map((f) => f.name).join(", ")}\n` : "");
+const answersHtml = ({ values, files }) => {
+  const rows = FIELDS.map(([k, label]) => [label, shownAnswer(values, k)]).concat(files.length ? [["Documents", files.map((f) => f.name).join("\n")]] : []);
+  return `<table role="presentation" style="border-collapse:collapse;width:100%;font-family:'Times New Roman',Times,serif;font-size:16px;color:#1b2233">${rows.map(([label, v]) => `<tr><th align="left" valign="top" style="padding:8px 16px 8px 0;border-bottom:1px solid #eee8da;font-weight:normal;color:#5b6273;width:38%">${escapeHtml(label)}</th><td valign="top" style="padding:8px 0;border-bottom:1px solid #eee8da;white-space:pre-wrap">${escapeHtml(v)}</td></tr>`).join("")}</table>`;
+};
+// The navy band with the wordmark, as on the site and the PDF, around an email's words.
+const letter = (inner) => `<div style="background:#f4f1ea;padding:24px 12px"><div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #ddd6c4">`
+  + `<div style="background:#101c34;border-bottom:3px solid #c3a254;padding:20px 28px;font-family:'Times New Roman',Times,serif;font-size:22px;font-weight:bold;font-variant:small-caps;letter-spacing:.02em;color:#ffffff">The DingDong Foundation</div>`
+  + `<div style="padding:24px 28px 28px;font-family:'Times New Roman',Times,serif;font-size:17px;line-height:1.5;color:#1b2233">${inner}</div></div></div>`;
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const subjectName = (values) => values.org.replace(/\s+/g, " ").slice(0, 120);
+
+const attachmentsOf = async (files) => Promise.all(files.map(async (f) => ({
+  filename: f.name.replace(/[\r\n"]/g, "").slice(-120),
+  content: Buffer.from(await f.arrayBuffer()).toString("base64"),
+})));
+
+// To the foundation: the PDF first, then the applicant's own files, and the answers in the body.
+const buildEmail = async (inquiry, when, pdf) => {
+  const { values, files } = inquiry;
+  const at = receivedAt(when);
+  const intro = `A grant inquiry was sent from the Apply page on ${at.date} at ${at.time}.`
+    + (pdf ? ` It is attached as a PDF${files.length ? `, with ${plural(files.length, "document", "documents")} from the applicant` : ""}.` : files.length ? ` The applicant attached ${plural(files.length, "document", "documents")}.` : "");
+  const attachments = (pdf ? [{ filename: inquiryFileName(values, when), content: pdf.toString("base64") }] : []).concat(await attachmentsOf(files));
   return {
     from: FROM,
     to: [TO],
     reply_to: values.email,
-    subject: `Grant inquiry: ${values.org.replace(/\s+/g, " ").slice(0, 120)}`,
-    text,
-    html,
+    subject: `Grant inquiry: ${subjectName(values)}`,
+    text: `${intro}\n\n${answersText(inquiry)}`,
+    html: letter(`<p style="margin:0 0 18px">${escapeHtml(intro)}</p>${answersHtml(inquiry)}`),
     ...(attachments.length ? { attachments } : {}),
   };
+};
+
+// To the applicant (Rogan, 2026-12-11: "The applicant should get a received your application
+// email"). The words are the site's thank-you and nothing the form was given: no name, no
+// organization, no copy of the answers. Anyone can type any address into the form, so a
+// confirmation that repeated their words would let a stranger send their own text from the
+// foundation's address to anyone. Only the date (ours) and the number of documents go in. One
+// confirmation per address a day; replies to the sending address are not read.
+const buildConfirmation = (inquiry, when) => {
+  const { values, files } = inquiry;
+  const at = receivedAt(when);
+  const received = `Thank you. We have received your grant inquiry of ${at.date}${files.length ? `, with ${plural(files.length, "document", "documents")}` : ""}. We will review it and reply by email.`;
+  const auto = "This message was sent automatically. Please do not reply to it.";
+  return {
+    from: FROM,
+    to: [values.email],
+    subject: "We have received your grant inquiry",
+    text: `${received}\n\n${auto}\n`,
+    html: letter(`<p style="margin:0 0 18px">${escapeHtml(received)}</p><p style="margin:0;font-size:15px;color:#5b6273">${escapeHtml(auto)}</p>`),
+  };
+};
+const confirmed = new Map();
+const CONFIRM_WINDOW = 24 * 60 * 60 * 1000;
+const confirmAgain = (address) => {
+  const key = address.toLowerCase();
+  const now = Date.now();
+  if (confirmed.size > 5000) for (const [k, t] of confirmed) if (now - t > CONFIRM_WINDOW) confirmed.delete(k);
+  if (now - (confirmed.get(key) || 0) < CONFIRM_WINDOW) return false;
+  confirmed.set(key, now);
+  return true;
 };
 
 const send = async (email) => {
@@ -175,13 +228,30 @@ const server = createServer(async (req, res) => {
   if (inquiry.error) return fail(req, res, 400, inquiry.error);
   // Only complete inquiries count toward the limit, so fixing a mistake never locks anyone out.
   if (limited(ip)) return fail(req, res, 429, "busy");
+  const when = new Date();
+  // The PDF is a courtesy: if it cannot be drawn, the inquiry still goes, without it.
+  let pdf = null;
   try {
-    await send(await buildEmail(inquiry));
+    pdf = await buildInquiryPdf({ values: inquiry.values, files: inquiry.files, when, types: Object.values(PTYPE) });
+  } catch (err) {
+    console.error(`[apply] no PDF: ${err.message}`);
+  }
+  try {
+    await send(await buildEmail(inquiry, when, pdf));
   } catch (err) {
     console.error(`[apply] not sent: ${err.message}`);
     return fail(req, res, 502, "failed");
   }
-  console.log(`[apply] sent: ${inquiry.files.length} file(s)`);
+  console.log(`[apply] sent: ${inquiry.files.length} file(s)${pdf ? " and the PDF" : ""}`);
+  // The inquiry has gone; a confirmation that fails is logged, never reported as a failed send.
+  if (confirmAgain(inquiry.values.email)) {
+    try {
+      await send(buildConfirmation(inquiry, when));
+      console.log("[apply] confirmation sent");
+    } catch (err) {
+      console.error(`[apply] confirmation not sent: ${err.message}`);
+    }
+  } else console.log("[apply] confirmation skipped: one already sent to this address today");
   answer(req, res, 200, { ok: true });
 });
 

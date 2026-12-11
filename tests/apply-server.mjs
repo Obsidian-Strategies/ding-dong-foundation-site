@@ -33,7 +33,7 @@ const url = `http://localhost:${port}/api/apply`;
 
 const full = () => {
   const f = new FormData();
-  const v = { date: "2026-12-09", org: "St. Example Parish", ein: "12-3456789", c3: "yes", address: "1 Church St, Town, FL", mailing: "", website: "https://example.org", contact: "A. Person", role: "Pastor", email: "pastor@example.org", phone: "555-0100", description: "Recast the <tenor> bell.", cost: "40000", raised: "10000", requested: "15000", dates: "Spring 2027" };
+  const v = { date: "2026-12-09", org: "St. Example Parish", ein: "12-3456789", c3: "yes", address: "1 Church St, Town, FL", mailing: "", website: "https://example.org", contact: "A. Person", role: "Pastor", email: "pastor@example.org", phone: "555-0100", description: "Recast the <tenor> bell.", cost: "40000", raised: "10000", requested: "15000", start: "Spring 2027", completion: "Before Christmas 2027" };
   for (const [k, x] of Object.entries(v)) f.append(k, x);
   f.append("ptype", "bells");
   f.append("ptype", "organ");
@@ -42,7 +42,8 @@ const full = () => {
 };
 const post = (form, accept = "application/json") => fetch(url, { method: "POST", body: form, headers: { Accept: accept }, redirect: "manual" });
 
-// 1. A complete inquiry with two files goes to the inquiries mailbox as one email.
+// 1. A complete inquiry with two files goes to the inquiries mailbox as one email with the PDF,
+//    and the applicant is sent a second email saying it was received.
 {
   const f = full();
   f.append("files", new Blob(["%PDF-1.4 test"], { type: "application/pdf" }), "proposal.pdf");
@@ -50,14 +51,20 @@ const post = (form, accept = "application/json") => fetch(url, { method: "POST",
   const r = await post(f);
   const j = await r.json();
   const e = sent[0] && sent[0].email;
-  check("a complete inquiry is sent and answered ok", r.status === 200 && j.ok === true && sent.length === 1);
+  const c = sent[1] && sent[1].email;
+  check("a complete inquiry is sent and answered ok: one email to the foundation, one to the applicant", r.status === 200 && j.ok === true && sent.length === 2);
   check("it goes to inquiries@thedingdongfoundation.org, with the key, from the website address", e && e.to[0] === "inquiries@thedingdongfoundation.org" && sent[0].auth === "Bearer re_test" && /@thedingdongfoundation\.org>$/.test(e.from));
   check("replying answers the applicant", e && e.reply_to === "pastor@example.org");
   check("the subject names the organization", e && e.subject === "Grant inquiry: St. Example Parish");
-  check("every field is in the email, in her order, with the form's labels", e && (() => { const order = ["Date:", "Legal name of organization:", "EIN:", "Registered 501(c)(3):", "Physical address:", "Mailing address:", "Website:", "Contact person:", "Title:", "Email:", "Phone:", "Project type:", "Project description:", "Total project cost:", "Funds already raised:", "Grant amount requested:", "Desired start / completion:"]; let last = -1; return order.every((l) => { const i = e.text.indexOf(l); const ok = i > last; last = i; return ok; }); })());
+  check("every field is in the email, in her order, with the form's labels", e && (() => { const order = ["Date:", "Legal name of organization:", "EIN:", "Registered 501(c)(3):", "Physical address:", "Mailing address:", "Website:", "Contact person:", "Title:", "Email:", "Phone:", "Project type:", "Project description:", "Total project cost:", "Funds already raised:", "Grant amount requested:", "Desired start date:", "Desired completion date:"]; let last = -1; return order.every((l) => { const i = e.text.indexOf(l); const ok = i > last; last = i; return ok; }); })());
   check("answers read as on the form: Yes, the project types by name, blanks marked", e && /Registered 501\(c\)\(3\):\nYes/.test(e.text) && /Project type:\nBells \/ tower, Pipe organ/.test(e.text) && /Mailing address:\n\(not given\)/.test(e.text));
   check("the HTML copy escapes what the applicant typed", e && /Recast the &lt;tenor&gt; bell\./.test(e.html) && !/<tenor>/.test(e.html));
-  check("both files are attached, as sent", e && e.attachments.length === 2 && e.attachments[0].filename === "proposal.pdf" && Buffer.from(e.attachments[0].content, "base64").toString() === "%PDF-1.4 test" && e.attachments[1].filename === "tower.jpg");
+  check("the dates are two answers (Rogan, 2026-12-11)", e && /Desired start date:\nSpring 2027/.test(e.text) && /Desired completion date:\nBefore Christmas 2027/.test(e.text));
+  check("the inquiry is attached first as a PDF named for the organization (Rogan, 2026-12-11)", e && e.attachments.length === 3 && /^Grant-Inquiry-St-Example-Parish-\d{4}-\d{2}-\d{2}\.pdf$/.test(e.attachments[0].filename) && Buffer.from(e.attachments[0].content, "base64").subarray(0, 5).toString() === "%PDF-" && Buffer.from(e.attachments[0].content, "base64").length > 20000 && /attached as a PDF, with 2 documents/.test(e.text));
+  check("both files are attached after it, as sent", e && e.attachments[1].filename === "proposal.pdf" && Buffer.from(e.attachments[1].content, "base64").toString() === "%PDF-1.4 test" && e.attachments[2].filename === "tower.jpg");
+  check("the applicant is told it was received, from the website address, in the site's thank-you words (Rogan, 2026-12-11)", c && c.to.length === 1 && c.to[0] === "pastor@example.org" && c.from === e.from && !c.reply_to && c.subject === "We have received your grant inquiry" && /^Thank you\. We have received your grant inquiry of [A-Z][a-z]+ \d{1,2}, \d{4}, with 2 documents\. We will review it and reply by email\./.test(c.text) && /Please do not reply to it\./.test(c.text) && !c.attachments);
+  check("the confirmation repeats nothing typed into the form, so it cannot carry a stranger's words to someone else", c && !/St\. Example|A\. Person|tenor|Recast|Spring 2027|555-0100|12-3456789/.test(c.text + c.html));
+  check("nothing in the applicant's email shows where inquiries go", c && !/inquiries@|rogan/i.test(c.text + c.html));
 }
 
 // 2. Refusals: nothing is sent.
@@ -89,24 +96,32 @@ const refused = async (name, form, code, status = 400) => {
   check("a form posted without script lands on /apply/sent/", r.status === 303 && r.headers.get("location") === "/apply/sent/");
 }
 
-// 5. When Resend refuses, the applicant is told it did not go.
+// 4b. A second inquiry from the same address the same day sends no second confirmation.
+{
+  const before = sent.length;
+  const r = await post(full());
+  check("one confirmation per address a day", r.status === 200 && sent.length === before + 1 && sent[sent.length - 1].email.to[0] !== "pastor@example.org");
+}
+
+// 5. When Resend refuses, the applicant is told it did not go, and no confirmation is sent.
 {
   resendStatus = 500;
+  const before = sent.length;
   const r = await post(full());
   const j = await r.json();
-  check("a refusal by Resend is reported, not thanked", r.status === 502 && j.ok === false && j.error === "failed");
+  check("a refusal by Resend is reported, not thanked, and no confirmation follows", r.status === 502 && j.ok === false && j.error === "failed" && sent.length === before + 1);
   resendStatus = 200;
 }
 
 // 6. Only POST /api/apply is answered.
 check("other addresses are not answered", (await fetch(`http://localhost:${port}/`)).status === 404 && (await fetch(url)).status === 405);
 
-// 7. Too many from one address in ten minutes are turned away. Three complete inquiries have
-//    come from here so far (1, 4, 5); refusals and the robot do not count.
+// 7. Too many from one address in ten minutes are turned away. Four complete inquiries have
+//    come from here so far (1, 4, 4b, 5); refusals and the robot do not count.
 {
   const statuses = [];
-  for (let i = 0; i < 3; i++) statuses.push((await post(full())).status);
-  check("a sixth complete inquiry from one address within ten minutes is turned away", statuses.join() === "200,200,429");
+  for (let i = 0; i < 2; i++) statuses.push((await post(full())).status);
+  check("a sixth complete inquiry from one address within ten minutes is turned away", statuses.join() === "200,429");
 }
 
 child.kill();

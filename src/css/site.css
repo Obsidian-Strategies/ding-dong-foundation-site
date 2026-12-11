@@ -994,6 +994,13 @@ select.field__control { appearance: none; background-image: none; padding-right:
   cursor: pointer;
 }
 .field__file:hover::file-selector-button { background: var(--navy-600); }
+/* The chosen documents (2026-12-11): one to a line, each with a plain Remove button, so a
+   second choice adds to the first and a wrong file can be taken out. */
+.file-list { list-style: none; margin: 0; padding: 0; }
+.file-list:empty { display: none; }
+.file-list li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); padding: var(--space-2) 0; border-bottom: 1px solid var(--border-hairline); }
+.file-list__name { min-width: 0; overflow-wrap: anywhere; }
+.file-list__remove { flex: none; padding: 0; font: inherit; color: var(--text-link); background: none; border: 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--gold-400); cursor: pointer; }
 .field--error .field__control { border-color: var(--status-error); }
 .field__error { font-weight: var(--weight-semibold); color: var(--status-error); }
 

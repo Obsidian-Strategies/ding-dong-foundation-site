@@ -16,7 +16,7 @@ src/
   inspirations.njk           Inspirations    /inspirations/
   story.njk                  redirect        /story/ → /inspirations/
   guidelines.njk             Guidelines      /guidelines/
-  apply.njk                  Apply           /apply/       (her seventeen-field first-inquiry form plus up to ten documents; delivery stubbed; last nav link, 2026-10-10)
+  apply.njk                  Apply           /apply/       (her first-inquiry form, the dates as two fields since 2026-12-11, plus up to ten documents; sent by server/apply.mjs as an email with a PDF of the inquiry, and a confirmation to the applicant; last nav link, 2026-10-10)
   grants.njk                 held, permalink false (hidden until the first grant, 2026-09-29)
   questions.njk              redirect        /questions/ → /guidelines/#questions (on Guidelines since 2026-12-08; on Resources from 2026-10-05)
   donate.njk                 Give            /donate/      (Stripe Payment Link button plus check; fee absorbed, receipts automatic)
