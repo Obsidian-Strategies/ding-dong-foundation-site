@@ -46,6 +46,17 @@ const fileKind = (name) => {
   return ext.toUpperCase() || "File";
 };
 
+// A day as the date pickers send it ("2027-03-15"), checked to be a real one.
+export const isoDay = (s) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s || "")) return false;
+  const d = new Date(`${s}T12:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+};
+// "2027-03-15" reads "March 15, 2027"; anything else is shown as it came.
+export const longDate = (s) => (isoDay(s)
+  ? new Date(`${s}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" })
+  : String(s ?? ""));
+
 export const receivedAt = (when) => ({
   date: when.toLocaleDateString("en-US", { timeZone: ZONE, month: "long", day: "numeric", year: "numeric" }),
   time: when.toLocaleTimeString("en-US", { timeZone: ZONE, hour: "numeric", minute: "2-digit" }).replace(/\s?AM$/, " a.m.").replace(/\s?PM$/, " p.m."),
@@ -128,7 +139,7 @@ export const buildInquiryPdf = ({ values, files, when, types }) => new Promise((
     ["Total project cost", money(values.cost)],
     ["Funds already raised", money(values.raised)],
     ["Grant requested", money(values.requested)],
-    ["Start / completion", values.start || values.completion ? `${values.start || "Not given"} / ${values.completion || "Not given"}` : ""],
+    ["Start / completion", values.start || values.completion ? `${values.start ? longDate(values.start) : "Not given"} / ${values.completion ? longDate(values.completion) : "Not given"}` : ""],
   ];
   const cellW = WIDTH / 4, pad = 12;
   const valueSize = (i) => (i === 3 ? 11.5 : 15);
@@ -247,7 +258,7 @@ export const buildInquiryPdf = ({ values, files, when, types }) => new Promise((
   rows([
     ["Total project cost", money(values.cost)], ["Funds already raised", money(values.raised)],
     ["Grant amount requested", money(values.requested), true],
-    ["Desired start date", values.start], ["Desired completion date", values.completion],
+    ["Approximate start date", longDate(values.start)], ["Approximate completion date", longDate(values.completion)],
   ]);
 
   heading("Supporting Documents", 50);

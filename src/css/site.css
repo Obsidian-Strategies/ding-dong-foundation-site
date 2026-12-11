@@ -976,6 +976,15 @@ h2 + .resources__group { margin-top: 0; }
   transition: border-color var(--dur-quick) var(--ease-standard);
 }
 textarea.field__control { resize: vertical; }
+/* Date pickers (Apply, 2026-12-11): the browser draws the calendar and its icon in the dark theme. */
+.field__control--date {
+  color-scheme: dark;
+  max-width: 16rem;
+  /* iPhone Safari draws an empty date field shorter than the others and centres the date. */
+  min-height: calc(var(--font-size-body) * var(--leading-body) + 26px);
+}
+.field__control--date::-webkit-date-and-time-value { text-align: left; }
+.field__control--date::-webkit-calendar-picker-indicator { cursor: pointer; }
 select.field__control { appearance: none; background-image: none; padding-right: var(--space-6); }
 /* Apply (client, 2026-09-29): the proposal box is tall, the count sits under it, and the file
    picker is a plain control with a small navy button inside it. */

@@ -15,7 +15,7 @@
 //   APPLY_PORT      default 3000 (Caddy proxies to it)
 //   RESEND_API_URL  default https://api.resend.com/emails (tests point it at a fake)
 import { createServer } from "node:http";
-import { buildInquiryPdf, inquiryFileName, receivedAt } from "./inquiry-pdf.mjs";
+import { buildInquiryPdf, inquiryFileName, isoDay, longDate, receivedAt } from "./inquiry-pdf.mjs";
 
 const PORT = Number(process.env.APPLY_PORT || 3000);
 const TO = process.env.APPLY_TO || "inquiries@thedingdongfoundation.org";
@@ -45,8 +45,8 @@ const FIELDS = [
   ["cost", "Total project cost"],
   ["raised", "Funds already raised"],
   ["requested", "Grant amount requested"],
-  ["start", "Desired start date"],
-  ["completion", "Desired completion date"],
+  ["start", "Approximate start date"],
+  ["completion", "Approximate completion date"],
 ];
 const REQUIRED = ["org", "ein", "c3", "address", "contact", "role", "email", "phone", "ptype", "description", "cost", "raised", "requested"];
 const PTYPE = { bells: "Bells / tower", organ: "Pipe organ", glass: "Rose window or stained glass", training: "Artisan training", other: "Other" };
@@ -83,6 +83,8 @@ const readInquiry = async (form) => {
   const missing = REQUIRED.filter((k) => (Array.isArray(values[k]) ? values[k].length === 0 : !values[k]));
   if (missing.length) return { error: "missing", missing };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) return { error: "email" };
+  // The two dates are date pickers (2026-12-11): empty, or a real day as the browser sends it.
+  if ([values.start, values.completion].some((d) => d && !isoDay(d))) return { error: "dates" };
 
   const files = form.getAll("files").filter((f) => typeof f === "object" && f && f.size > 0);
   if (files.length > MAX_FILES) return { error: "files" };
@@ -93,8 +95,8 @@ const readInquiry = async (form) => {
 
 // The answers as plain text and as an HTML table, for both emails.
 const shown = (v) => (Array.isArray(v) ? v.join(", ") : v) || "(not given)";
-// The date reads "December 11, 2026", not as the form sends it.
-const shownAnswer = (values, k) => (k === "date" ? new Date(`${values.date}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }) : shown(values[k]));
+// Dates read "December 11, 2026", not as the form sends them.
+const shownAnswer = (values, k) => (["date", "start", "completion"].includes(k) && values[k] ? longDate(values[k]) : shown(values[k]));
 const answersText = ({ values, files }) => FIELDS.map(([k, label]) => `${label}:\n${shownAnswer(values, k)}\n`).join("\n")
   + (files.length ? `\nDocuments: ${files.map((f) => f.name).join(", ")}\n` : "");
 const answersHtml = ({ values, files }) => {
@@ -191,6 +193,7 @@ const answer = (req, res, status, body) => {
 const MESSAGES = {
   missing: "Some required fields are empty. Please go back and complete them.",
   email: "The email address does not look complete. Please go back and check it.",
+  dates: "Please choose the start and completion dates from the calendar.",
   files: "Please attach no more than 10 files.",
   size: "Please keep the files under 25 MB in all.",
   type: "Please attach PDF files, images, or Word documents only.",

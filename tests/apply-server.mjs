@@ -33,7 +33,7 @@ const url = `http://localhost:${port}/api/apply`;
 
 const full = () => {
   const f = new FormData();
-  const v = { date: "2026-12-09", org: "St. Example Parish", ein: "12-3456789", c3: "yes", address: "1 Church St, Town, FL", mailing: "", website: "https://example.org", contact: "A. Person", role: "Pastor", email: "pastor@example.org", phone: "555-0100", description: "Recast the <tenor> bell.", cost: "40000", raised: "10000", requested: "15000", start: "Spring 2027", completion: "Before Christmas 2027" };
+  const v = { date: "2026-12-09", org: "St. Example Parish", ein: "12-3456789", c3: "yes", address: "1 Church St, Town, FL", mailing: "", website: "https://example.org", contact: "A. Person", role: "Pastor", email: "pastor@example.org", phone: "555-0100", description: "Recast the <tenor> bell.", cost: "40000", raised: "10000", requested: "15000", start: "2027-03-15", completion: "2027-12-01" };
   for (const [k, x] of Object.entries(v)) f.append(k, x);
   f.append("ptype", "bells");
   f.append("ptype", "organ");
@@ -56,14 +56,14 @@ const post = (form, accept = "application/json") => fetch(url, { method: "POST",
   check("it goes to inquiries@thedingdongfoundation.org, with the key, from the website address", e && e.to[0] === "inquiries@thedingdongfoundation.org" && sent[0].auth === "Bearer re_test" && /@thedingdongfoundation\.org>$/.test(e.from));
   check("replying answers the applicant", e && e.reply_to === "pastor@example.org");
   check("the subject names the organization", e && e.subject === "Grant inquiry: St. Example Parish");
-  check("every field is in the email, in her order, with the form's labels", e && (() => { const order = ["Date:", "Legal name of organization:", "EIN:", "Registered 501(c)(3):", "Physical address:", "Mailing address:", "Website:", "Contact person:", "Title:", "Email:", "Phone:", "Project type:", "Project description:", "Total project cost:", "Funds already raised:", "Grant amount requested:", "Desired start date:", "Desired completion date:"]; let last = -1; return order.every((l) => { const i = e.text.indexOf(l); const ok = i > last; last = i; return ok; }); })());
+  check("every field is in the email, in her order, with the form's labels", e && (() => { const order = ["Date:", "Legal name of organization:", "EIN:", "Registered 501(c)(3):", "Physical address:", "Mailing address:", "Website:", "Contact person:", "Title:", "Email:", "Phone:", "Project type:", "Project description:", "Total project cost:", "Funds already raised:", "Grant amount requested:", "Approximate start date:", "Approximate completion date:"]; let last = -1; return order.every((l) => { const i = e.text.indexOf(l); const ok = i > last; last = i; return ok; }); })());
   check("answers read as on the form: Yes, the project types by name, blanks marked", e && /Registered 501\(c\)\(3\):\nYes/.test(e.text) && /Project type:\nBells \/ tower, Pipe organ/.test(e.text) && /Mailing address:\n\(not given\)/.test(e.text));
   check("the HTML copy escapes what the applicant typed", e && /Recast the &lt;tenor&gt; bell\./.test(e.html) && !/<tenor>/.test(e.html));
-  check("the dates are two answers (Rogan, 2026-12-11)", e && /Desired start date:\nSpring 2027/.test(e.text) && /Desired completion date:\nBefore Christmas 2027/.test(e.text));
+  check("the dates are two answers, picked as dates and written out (Rogan, 2026-12-11)", e && /Approximate start date:\nMarch 15, 2027/.test(e.text) && /Approximate completion date:\nDecember 1, 2027/.test(e.text));
   check("the inquiry is attached first as a PDF named for the organization (Rogan, 2026-12-11)", e && e.attachments.length === 3 && /^Grant-Inquiry-St-Example-Parish-\d{4}-\d{2}-\d{2}\.pdf$/.test(e.attachments[0].filename) && Buffer.from(e.attachments[0].content, "base64").subarray(0, 5).toString() === "%PDF-" && Buffer.from(e.attachments[0].content, "base64").length > 20000 && /attached as a PDF, with 2 documents/.test(e.text));
   check("both files are attached after it, as sent", e && e.attachments[1].filename === "proposal.pdf" && Buffer.from(e.attachments[1].content, "base64").toString() === "%PDF-1.4 test" && e.attachments[2].filename === "tower.jpg");
   check("the applicant is told it was received, from the website address, in the site's thank-you words (Rogan, 2026-12-11)", c && c.to.length === 1 && c.to[0] === "pastor@example.org" && c.from === e.from && !c.reply_to && c.subject === "We have received your grant inquiry" && /^Thank you\. We have received your grant inquiry of [A-Z][a-z]+ \d{1,2}, \d{4}, with 2 documents\. We will review it and reply by email\./.test(c.text) && /Please do not reply to it\./.test(c.text) && !c.attachments);
-  check("the confirmation repeats nothing typed into the form, so it cannot carry a stranger's words to someone else", c && !/St\. Example|A\. Person|tenor|Recast|Spring 2027|555-0100|12-3456789/.test(c.text + c.html));
+  check("the confirmation repeats nothing typed into the form, so it cannot carry a stranger's words to someone else", c && !/St\. Example|A\. Person|tenor|Recast|March 15, 2027|2027-03-15|555-0100|12-3456789/.test(c.text + c.html));
   check("nothing in the applicant's email shows where inquiries go", c && !/inquiries@|rogan/i.test(c.text + c.html));
 }
 
@@ -79,6 +79,8 @@ const refused = async (name, form, code, status = 400) => {
 { const f = full(); f.set("requested", ""); await refused("no grant amount is refused (required since 2026-12-10, client)", f, "missing"); }
 { const f = full(); f.set("c3", "maybe"); await refused("the 501(c)(3) answer must be yes or no", f, "missing"); }
 { const f = full(); f.set("email", "pastor"); await refused("an incomplete email address is refused", f, "email"); }
+{ const f = full(); f.set("start", "Spring 2027"); await refused("a start date that is not a date is refused", f, "dates"); }
+{ const f = full(); f.set("completion", "2027-02-30"); await refused("a completion date that is not a real day is refused", f, "dates"); }
 { const f = full(); for (let i = 0; i < 11; i++) f.append("files", new Blob(["x"]), `p${i}.pdf`); await refused("eleven files are refused", f, "files"); }
 { const f = full(); f.append("files", new Blob(["MZ"]), "setup.exe"); await refused("a program file is refused", f, "type"); }
 

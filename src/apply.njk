@@ -161,18 +161,17 @@ description: Begin with a short inquiry. Tell us about your organization and you
           </div>
 
           {#- Two fields since 2026-12-11 (Rogan: "the estimated start and end date should be split
-              into two fields"); one "Desired start / completion" field until then. Still optional
-              and still free text, since an applicant may only know a season. #}
+              into two fields"); one "Desired start / completion" field until then. Later that day
+              (Rogan) they became date pickers named "Approximate start date" and "Approximate
+              completion date", with no hint. Still optional. #}
           <div class="field">
-            <label for="start">Desired start date</label>
-            <span class="field__hint" id="start-hint">An approximate date is fine.</span>
-            <div><input class="field__control" id="start" name="start" type="text" aria-describedby="start-hint"></div>
+            <label for="start">Approximate start date</label>
+            <div><input class="field__control field__control--date" id="start" name="start" type="date"></div>
           </div>
 
           <div class="field">
-            <label for="completion">Desired completion date</label>
-            <span class="field__hint" id="completion-hint">An approximate date is fine.</span>
-            <div><input class="field__control" id="completion" name="completion" type="text" aria-describedby="completion-hint"></div>
+            <label for="completion">Approximate completion date</label>
+            <div><input class="field__control field__control--date" id="completion" name="completion" type="date"></div>
           </div>
         </fieldset>
 
