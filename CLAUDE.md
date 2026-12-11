@@ -25,4 +25,4 @@ Public source for thedingdongfoundation.org. The full project brief, client fact
 - Build and test: `npx @11ty/eleventy; node tests/structure.mjs; node tests/contrast.mjs; node tests/apply-server.mjs`
 
 ## Deploy
-Railway builds the Dockerfile on every push to `main`. That URL is the client's current preview link, so never push. Ask before every commit.
+Railway builds the Dockerfile on every push to `main`. Since 2026-12-11 thedingdongfoundation.org and www are attached to the Railway service (client: live at midnight, 12 December, Eastern). www redirects to the bare domain (Caddyfile). Until 05:00 UTC on 12 December the domain shows a holding page from the gate in `server/launch-gate.mjs` (Caddy `forward_auth`); from then everything goes through. Remove the gate, its Caddyfile block, its line in `server/apply.mjs`, and its tests after the launch. That URL is the client's current preview link, so never push. Ask before every commit.

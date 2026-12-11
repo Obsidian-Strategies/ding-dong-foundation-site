@@ -5,7 +5,7 @@
 // reply-to, so a reply goes straight to them. The recipient address never appears on the site.
 // Since 2026-12-11 (Rogan): the inquiry also travels as a formatted PDF (inquiry-pdf.mjs, the
 // layout of the sample of 2026-12-08), the dates are two fields, and the applicant is sent an
-// email saying the inquiry was received, with a copy of what they sent.
+// email saying the inquiry was received (nothing typed into the form is in it).
 //
 // Settings (environment, never in this public repo):
 //   RESEND_API_KEY  required to send; without it every inquiry is refused with an error
@@ -16,6 +16,7 @@
 //   RESEND_API_URL  default https://api.resend.com/emails (tests point it at a fake)
 import { createServer } from "node:http";
 import { buildInquiryPdf, inquiryFileName, isoDay, longDate, receivedAt } from "./inquiry-pdf.mjs";
+import { launchGate } from "./launch-gate.mjs";
 
 const PORT = Number(process.env.APPLY_PORT || 3000);
 const TO = process.env.APPLY_TO || "inquiries@thedingdongfoundation.org";
@@ -203,6 +204,7 @@ const MESSAGES = {
 const fail = (req, res, status, code) => answer(req, res, status, { ok: false, error: code, message: MESSAGES[code] });
 
 const server = createServer(async (req, res) => {
+  if (launchGate(req, res)) return; // the midnight launch (launch-gate.mjs); remove after it
   if (req.url.split("?")[0] !== "/api/apply") { res.writeHead(404).end(); return; }
   if (req.method !== "POST") { res.writeHead(405, { Allow: "POST" }).end(); return; }
   const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();

@@ -5,6 +5,17 @@
 }
 
 :{$PORT:8080} {
+	# The domain (Judy, 2026-12-11: live at midnight). www goes to the bare domain.
+	@www host www.thedingdongfoundation.org
+	redir @www https://thedingdongfoundation.org{uri} permanent
+
+	# Until midnight the sender's gate shows a holding page on the domain; from midnight it lets
+	# everything through (server/launch-gate.mjs). The Railway address is not gated. Remove after.
+	@domain host thedingdongfoundation.org
+	forward_auth @domain localhost:{$APPLY_PORT:3000} {
+		uri /launch-gate
+	}
+
 	handle /api/* {
 		request_body {
 			max_size 27MB

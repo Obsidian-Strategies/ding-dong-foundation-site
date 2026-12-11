@@ -126,6 +126,21 @@ check("other addresses are not answered", (await fetch(`http://localhost:${port}
   check("a sixth complete inquiry from one address within ten minutes is turned away", statuses.join() === "200,429");
 }
 
+// 8. The midnight launch gate (server/launch-gate.mjs), asked by Caddy before each request for the domain.
+{
+  const { launchGate, LAUNCH_AT } = await import("../server/launch-gate.mjs");
+  const ask = (path, now, at) => { const r = { status: 0, headers: {}, body: "" }; const res = { writeHead(s, h) { r.status = s; r.headers = h || {}; return res; }, end(b) { r.body = b || ""; } }; const handled = launchGate({ url: path }, res, now, at); return { handled, ...r }; };
+  const at = Date.parse("2026-12-12T05:00:00Z");
+  check("the launch is midnight Eastern on 12 December 2026 unless LAUNCH_AT says otherwise", process.env.LAUNCH_AT || LAUNCH_AT === at);
+  const before = ask("/launch-gate", at - 1000, at), after = ask("/launch-gate", at, at), later = ask("/launch-gate?x", at + 9e6, at);
+  check("one second before midnight the domain shows the holding page, never cached", before.handled && before.status === 503 && before.headers["Cache-Control"] === "no-store" && /Opening at midnight on Saturday, December 12\./.test(before.body) && /noindex/.test(before.body));
+  check("the holding page reloads itself just after midnight", /setTimeout\(function \(\) \{ location\.reload\(\); \}, 2500\)/.test(before.body));
+  check("from midnight every request goes through", after.handled && after.status === 204 && later.status === 204);
+  check("the gate answers only its own address", !ask("/api/apply", at - 1000, at).handled);
+  const live = await fetch(`http://localhost:${port}/launch-gate`);
+  check("the sender answers the gate", Date.now() < at ? live.status === 503 : live.status === 204);
+}
+
 child.kill();
 fake.closeAllConnections();
 fake.close();
